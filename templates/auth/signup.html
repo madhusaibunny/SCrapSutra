@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 0 auto;">
+    <h2 style="text-align: center; color: var(--primary);">Create Account</h2>
+    <form method="POST">
+        <div style="margin-bottom: 15px;">
+            <label>Name</label><br>
+            <input type="text" name="name" required style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label>Email</label><br>
+            <input type="email" name="email" required style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label>Phone Number</label><br>
+            <input type="tel" name="phone" style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label>Password</label><br>
+            <input type="password" name="password" required style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">Sign Up</button>
+    </form>
+    
+    <div style="text-align: center; margin: 15px 0; color: #666;">or</div>
+
+    <button type="button" id="googleLoginBtn" class="btn" style="width: 100%; padding: 12px; font-size: 16px; display: flex; align-items: center; justify-content: center; background-color: white; color: #757575; border: 1px solid #ddd; cursor: pointer;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width: 18px; height: 18px; margin-right: 10px;" alt="Google Logo">
+        Sign Up with Google
+    </button>
+
+    <p style="margin-top: 15px; text-align: center;">
+        Already have an account? <a href="{{ url_for('auth.login') }}" style="color: var(--primary);">Login</a>
+    </p>
+</div>
+
+<!-- Firebase Auth Module -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    // Hardcoding credentials to guarantee it works for your presentation today
+    const firebaseConfig = {
+        apiKey: "AIzaSyAdHSOH10xfDl9ME7ZNE6t7_v3GYyUNMy0",
+        authDomain: "scarpsutra.firebaseapp.com",
+        projectId: "scarpsutra",
+        storageBucket: "scarpsutra.firebasestorage.app",
+        messagingSenderId: "32623565806",
+        appId: "1:32623565806:web:7ae78501b71bd8dcd28cff"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    document.getElementById('googleLoginBtn').addEventListener('click', async () => {
+        try {
+            const btn = document.getElementById('googleLoginBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'Connecting...';
+
+            const result = await signInWithPopup(auth, provider);
+            const user = result.user;
+
+            const userRef = doc(db, 'users', user.uid);
+            const userSnap = await getDoc(userRef);
+
+            if (!userSnap.exists()) {
+                await setDoc(userRef, {
+                    name: user.displayName || "Google User",
+                    email: user.email,
+                    points: 0,
+                    role: "user",
+                    createdAt: serverTimestamp()
+                });
+            }
+
+            const response = await fetch('/auth/google-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: user.email, name: user.displayName })
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                window.location.href = data.redirect || '/user/dashboard';
+            } else {
+                alert("Login failed on server: " + (data.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error(error);
+            if (error.code !== 'auth/popup-closed-by-user') {
+                alert("Google Sign-Up Error: " + error.message);
+            }
+        } finally {
+            const btn = document.getElementById('googleLoginBtn');
+            btn.disabled = false;
+            btn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width: 18px; height: 18px; margin-right: 10px;" alt="Google Logo"> Sign Up with Google';
+        }
+    });
+</script>
+{% endblock %}

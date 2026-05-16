@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block content %}
+<div style="display: flex; gap: 20px; flex-wrap: wrap;">
+    <div class="card" style="flex: 1; min-width: 300px;">
+        <h2 style="color: var(--primary);"><i class="fa-solid fa-truck"></i> Schedule Pickup</h2>
+        <form method="POST" style="margin-top: 20px;">
+            <div style="margin-bottom: 15px;">
+                <label>Date</label><br>
+                <input type="date" name="date" required style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label>Time Slot</label><br>
+                <select name="time" required style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; margin-top: 5px;">
+                    <option value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</option>
+                    <option value="Afternoon (12 PM - 4 PM)">Afternoon (12 PM - 4 PM)</option>
+                    <option value="Evening (4 PM - 7 PM)">Evening (4 PM - 7 PM)</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label>Pickup Address & Location Map</label><br>
+                <div id="map" style="height: 250px; width: 100%; border-radius: 8px; margin: 10px 0; border: 1px solid rgba(255,255,255,0.2); z-index: 1;"></div>
+                <p style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 5px;">Drag the blue pin to auto-fill your exact location!</p>
+                <textarea id="addressInput" name="address" rows="3" required style="width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; background: rgba(0,0,0,0.2); color: white;" placeholder="Drag the map pin, or type your address here..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">Schedule Pickup</button>
+        </form>
+    </div>
+
+    <!-- Leaflet Maps CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Set default to center of world initially
+        let map = L.map('map').setView([20.0, 0.0], 2);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        let marker = L.marker([20.0, 0.0], {draggable: true}).addTo(map);
+
+        // Auto-locate the user immediately
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                let lat = position.coords.latitude;
+                let lon = position.coords.longitude;
+                map.setView([lat, lon], 15);
+                marker.setLatLng([lat, lon]);
+                updateAddress(lat, lon);
+            });
+        }
+
+        // When pin is dragged, update the text box via OpenStreetMap Geocoding
+        marker.on('dragend', function(e) {
+            let position = marker.getLatLng();
+            updateAddress(position.lat, position.lng);
+        });
+
+        // Click map to move needle instantly
+        map.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            updateAddress(e.latlng.lat, e.latlng.lng);
+        });
+
+        function updateAddress(lat, lon) {
+            document.getElementById('addressInput').placeholder = "Locating...";
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if(data && data.display_name) {
+                        document.getElementById('addressInput').value = data.display_name;
+                    }
+                })
+                .catch(err => {
+                    console.error("Geocoding API missing", err);
+                    document.getElementById('addressInput').placeholder = "Type your address manually...";
+                });
+        }
+    </script>
+    
+    <div class="card" style="flex: 1; min-width: 300px;">
+        <h3>My Pickup Requests</h3>
+        {% if pickups %}
+        <ul style="list-style: none; padding: 0;">
+            {% for p in pickups %}
+            <li style="border-bottom: 1px solid #eee; padding: 15px 0;">
+                <div style="display: flex; justify-content: space-between;">
+                    <strong><i class="fa-regular fa-calendar"></i> {{ p.pickup_date }}</strong>
+                    <span class="badge 
+                        {% if p.status == 'pending' %}badge-pending
+                        {% else %}badge-approved{% endif %}">
+                        {{ p.status|title }}
+                    </span>
+                </div>
+                <div style="margin: 5px 0; color: #555;"><i class="fa-regular fa-clock"></i> {{ p.time_slot }}</div>
+                <div style="font-size: 0.9em; color: #666;"><i class="fa-solid fa-location-dot"></i> {{ p.address }}</div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div style="text-align: center; padding: 30px 0; color: #888;">
+            <i class="fa-solid fa-truck" style="font-size: 3em; margin-bottom: 10px; opacity: 0.5;"></i>
+            <p>No pickup requests yet. Schedule one when you have enough scrap!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

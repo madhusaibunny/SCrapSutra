@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="color: var(--primary);">Pickup Requests</h2>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn-primary" style="background: #6c757d;">Back to Dashboard</a>
+    </div>
+    <div style="overflow-x: auto;">
+        <table class="table" style="margin-top: 20px;">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User ID</th>
+                    <th>Date</th>
+                    <th>Time Slot</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                    <th>Requested On</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pickups %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td>{{ p.user_id }}</td>
+                    <td><strong>{{ p.pickup_date }}</strong></td>
+                    <td>{{ p.time_slot }}</td>
+                    <td>{{ p.address }}</td>
+                    <td>
+                        <span class="badge 
+                            {% if p.status == 'pending' %}badge-pending
+                            {% else %}badge-approved{% endif %}">
+                            {{ p.status|title }}
+                        </span>
+                    </td>
+                    <td>{{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if p.status == 'pending' %}
+                        <form action="{{ url_for('admin.approve_pickup', id=p.id) }}" method="POST">
+                            <button type="submit" class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fa-solid fa-check"></i> Assign Agent & Notify User</button>
+                        </form>
+                        {% else %}
+                        <span style="color: var(--primary); font-weight: 500;"><i class="fa-solid fa-truck-fast"></i> Dispatched</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

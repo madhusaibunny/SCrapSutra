@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="color: var(--primary);">Scrap Verification & Approval</h2>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn-primary" style="background: #6c757d;">Back to Dashboard</a>
+    </div>
+    
+    <div style="margin-top: 20px;">
+        {% for s in scraps %}
+        <div style="border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; margin-bottom: 20px; overflow: hidden; display: flex; flex-wrap: wrap; background: rgba(255,255,255,0.02); box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+            <div style="flex: 1; min-width: 250px; background: rgba(0,0,0,0.2); padding: 15px; border-right: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; position: relative;">
+                <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, var(--secondary) 0%, transparent 100%); opacity: 0.1;"></div>
+                <img src="{{ url_for('static', filename='uploads/' + s.image_url) }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&q=80&w=400&h=300';" alt="Scrap Request {{ s.id }}" style="max-width: 100%; max-height: 200px; border-radius: 8px; object-fit: cover; z-index: 1; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            </div>
+            
+            <div style="flex: 2; min-width: 300px; padding: 20px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <h4>Upload #{{ s.id }} (User #{{ s.user_id }})</h4>
+                    <span class="badge 
+                        {% if s.status == 'approved' %}badge-approved
+                        {% elif s.status == 'rejected' %}badge-rejected
+                        {% else %}badge-pending{% endif %}">
+                        {{ s.status|title }}
+                    </span>
+                </div>
+                
+                <p><strong>Submitted Category:</strong> {{ s.scrap_type|title }}</p>
+                <p><strong>AI Detected:</strong> {{ s.detected_type|title }} 
+                   <span style="color: #6c757d; font-size: 0.9em;">(Confidence: {{ (s.confidence_score * 100)|round(1) }}%)</span>
+                </p>
+                <p><strong>AI Labels:</strong> {{ s.detected_labels }}</p>
+                <p><strong>Estimated Rate:</strong> ₹{{ s.estimated_price }}/kg</p>
+                <p style="font-size: 0.85em; color: #888;">Submitted: {{ s.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                
+                {% if s.status == 'pending' %}
+                <hr style="border-top: 1px dashed rgba(255,255,255,0.1); margin: 15px 0;">
+                <form action="{{ url_for('admin.approve_scrap', id=s.id) }}" method="POST" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 120px;">
+                        <label style="font-size: 0.9em; color: var(--text-muted);"><strong>Verified Weight (kg)</strong></label>
+                        <input type="number" step="0.01" name="weight" value="0.0" min="0.01" required style="width: 100%; padding: 8px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(0,0,0,0.2); color: white;">
+                    </div>
+                    <button type="submit" name="action" value="approve" class="btn-primary" style="padding: 9px 15px;"><i class="fa-solid fa-check"></i> Approve & Issue Points</button>
+                    <button type="submit" name="action" value="reject" class="btn-primary" style="background: rgba(220,53,69,0.2); color: #fca5a5; border: 1px solid rgba(220,53,69,0.3); padding: 9px 15px;" formnovalidate><i class="fa-solid fa-times"></i> Reject</button>
+                </form>
+                {% elif s.status == 'approved' %}
+                <div style="margin-top: 15px; padding: 12px 15px; background: rgba(5,150,105,0.1); border-left: 4px solid var(--primary); border-radius: 8px; font-weight: 500;">
+                    <strong>Verified Weight:</strong> {{ s.weight }} kg &nbsp;|&nbsp; 
+                    <strong>Points Issued:</strong> <span style="color: var(--primary);">{{ s.points_earned }} pts</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <p>No scrap submissions to verify.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

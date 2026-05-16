@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="color: var(--primary);">User Management</h2>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn-primary" style="background: #6c757d;">Back to Dashboard</a>
+    </div>
+    <div style="overflow-x: auto;">
+        <table class="table" style="margin-top: 20px;">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Eco-Score</th>
+                    <th>Joined</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td><strong>{{ u.name }}</strong></td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ u.phone }}</td>
+                    <td>
+                        <span class="badge 
+                            {% if u.role == 'admin' %}badge-rejected
+                            {% else %}badge-approved{% endif %}">
+                            {{ u.role|title }}
+                        </span>
+                    </td>
+                    <td><strong style="color: var(--primary);">{{ u.eco_score }}</strong> pts</td>
+                    <td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 40px auto; text-align: center;">
+    <h2 style="font-size: 2.2em; color: var(--primary); margin-bottom: 10px;">Scrap Pricing</h2>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">Check the current value of your recyclable materials below. Prices are per kilogram.</p>
+    
+    <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;">
+        {% for rate in rates %}
+        <div class="card" style="flex: 1; min-width: 200px; padding: 30px 20px; border-radius: 16px; background: rgba(0,0,0,0.15); box-shadow: 0 4px 15px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05);">
+            <i class="fa-solid {{ rate.icon }}" style="font-size: 3em; color: {{ rate.color }}; margin-bottom: 20px;"></i>
+            <h3 style="margin: 5px 0; font-size: 1.5em; color: var(--text-main);">{{ rate.category }}</h3>
+            <span style="font-size: 2.2em; color: var(--primary); font-weight: bold; display: block; margin-top: 10px;">₹{{ rate.price }}<small style="color: #888; font-size: 0.5em;">/kg</small></span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top: 40px;">
+        <a href="{{ url_for('user.upload_scrap') if current_user.is_authenticated else url_for('auth.signup') }}" class="btn-primary" style="padding: 15px 30px; font-size: 1.2em; border-radius: 12px;">Start Earning Now</a>
+    </div>
+</div>
+{% endblock %}
